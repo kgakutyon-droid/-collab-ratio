@@ -30,15 +30,15 @@ ol{padding-left:22px;line-height:1.7}code{word-break:break-all;font-size:12px}
 </head>
 <body>
 <main class="app">
-<header class="hero"><div><h1>コラボ構成比</h1><p>iPhoneネイティブOCR連携 v3</p></div><button id="installHelp" class="ghost">設定</button></header>
+<header class="hero"><div><h1>コラボ構成比</h1><p>iPhoneネイティブOCR連携 v4</p></div><button id="installHelp" class="ghost">設定</button></header>
 
 <section class="card">
   <h2>高精度OCR <span class="badge">iPhone標準OCR</span></h2>
   <button id="shortcutHelp" class="blue heroButton">「コラボOCR」ショートカットの作り方</button>
   <div id="importStatus" class="statusBox">
-    ショートカットでレシートを撮影すると、この画面が自動で開いて数値を取り込みます。
+    日計レポートと部門別売上を別々に近接撮影すると、この画面が自動で数値を取り込みます。
   </div>
-  <p class="note">Safari内のTesseract OCRは今回のレシートで数字の先頭を落としたため廃止しました。iPhone標準の文字認識を使います。</p>
+  <p class="note">今回のレシート形式専用に解析を改善しました。日計は縦列の数値にも対応し、部門別は金額がOCR本文に存在しない場合は誤った金額を推測せず警告します。</p>
   <details>
     <summary>OCR文字を直接貼り付けて解析</summary>
     <textarea id="ocrRaw" placeholder="iPhoneの写真アプリで「テキストを認識」→すべてコピーした文字を貼り付けても使えます。"></textarea>
@@ -77,18 +77,18 @@ ol{padding-left:22px;line-height:1.7}code{word-break:break-all;font-size:12px}
 
 <dialog id="shortcutDialog">
 <h3>ショートカット「コラボOCR」を作る</h3>
-<p>iPhoneの「ショートカット」アプリで次の6個のアクションを順番に追加します。</p>
+<p>精度を上げるため、レシートを<b>2回に分けて近接撮影</b>します。</p>
 <ol>
-<li><b>写真を撮る</b>（または「写真を選択」）</li>
-<li><b>画像からテキストを抽出</b></li>
-<li><b>URLエンコード</b>（入力＝抽出したテキスト）</li>
-<li><b>テキスト</b> を追加し、下のURLを入れる</li>
-<li>URL末尾の <code>【URLエンコード済みテキスト】</code> の部分を、③の変数に置き換える</li>
+<li>「テキスト」→ <b>日計レポートを近くから撮影</b></li>
+<li><b>写真を撮る</b> → <b>画像からテキストを抽出</b> → <b>URLエンコード</b>。結果を変数「日計OCR」にする</li>
+<li>「テキスト」→ <b>部門別売上の下部（コラボ〜TOコラボが見える範囲）を近くから撮影</b></li>
+<li><b>写真を撮る</b> → <b>画像からテキストを抽出</b> → <b>URLエンコード</b>。結果を変数「部門OCR」にする</li>
+<li><b>テキスト</b> を追加し、下のURLを入れる。<code>日計OCR</code> と <code>部門OCR</code> の箇所をそれぞれ変数に置き換える</li>
 <li><b>URLを開く</b></li>
 </ol>
-<p><b>④に入れるURL</b></p>
+<p><b>⑤に入れるURL</b></p>
 <textarea id="shortcutUrl" readonly></textarea>
-<p class="note">ショートカット名を「コラボOCR」にしてホーム画面へ追加すると、1タップ → 撮影 → 自動入力になります。レシート2枚が同じ写真に写っていても解析できます。</p>
+<p class="note">ショートカット名を「コラボOCR」にしてください。部門別売上はレシート全体ではなく、コラボとTOコラボの行が読めるように下部へ寄って撮るのがポイントです。</p>
 <button id="closeShortcut" class="primary" style="width:100%">閉じる</button>
 </dialog>
 
@@ -121,50 +121,15 @@ function normalizeText(t){
  return (t||"").normalize("NFKC").replace(/\r/g,"").replace(/[，]/g,",").replace(/[：]/g,":").replace(/[¥￥]/g,"円").replace(/\bT0\b/gi,"TO").replace(/T0コラ/gi,"TOコラ");
 }
 function cleanDigits(s){return (s||"").replace(/[OoＯ〇]/g,"0").replace(/[Il１]/g,"1");}
-function parseMoney(s){
- s=cleanDigits(s);
- const vals=[...s.matchAll(/([0-9]{1,3}(?:,[0-9]{3})+|[0-9]{3,7})\s*円?/g)]
-   .map(m=>parseInt(m[1].replace(/,/g,""),10)).filter(v=>Number.isFinite(v));
- return vals.length?Math.max(...vals):null;
-}
-function parsePoints(s){
- s=cleanDigits(s);
- let m=s.match(/([0-9]{1,3})\s*(?:点|占)/); return m?parseInt(m[1],10):null;
-}
 function compact(s){return normalizeText(s).replace(/\s+/g,"").toUpperCase()}
 function getWindow(lines,i,before=0,after=2){return lines.slice(Math.max(0,i-before),Math.min(lines.length,i+after+1)).join(" ");}
-
-function findSales(lines){
- for(let i=0;i<lines.length;i++){
-  const c=compact(lines[i]);
-  if(c.includes("値引後売上") && (c.includes("税抜")||c.includes("税"))){
-   const v=parseMoney(getWindow(lines,i,0,2)); if(v!=null && v>=1000)return v;
-  }
- }
- for(let i=0;i<lines.length;i++){
-  if(compact(lines[i]).includes("値引後売上")){
-   const v=parseMoney(getWindow(lines,i,0,2)); if(v!=null && v>=1000)return v;
-  }
- }
- return null;
+function moneyTokens(s){
+ s=cleanDigits(s);
+ return [...s.matchAll(/([0-9]{1,3}(?:,[0-9]{3})+|[0-9]{2,7})\s*円/g)]
+  .map(m=>parseInt(m[1].replace(/,/g,""),10)).filter(Number.isFinite);
 }
-function findDept(lines,isTO){
- for(let i=0;i<lines.length;i++){
-  const c=compact(lines[i]);
-  const hasTO=c.includes("TOコラボ")||c.includes("TOコラホ");
-  const hasCollab=c.includes("コラボ")||c.includes("コラホ");
-  if(isTO ? !hasTO : (!hasCollab||hasTO||c.includes("クーポン")||c.includes("フェア")))continue;
-
-  for(let a=0;a<=3;a++){
-   const s=getWindow(lines,i,0,a);
-   const amount=parseMoney(s),points=parsePoints(s);
-   if(amount!=null && points!=null && amount<100000)return{amount,points};
-  }
-  const s=getWindow(lines,i,0,3);
-  return{amount:parseMoney(s),points:parsePoints(s)};
- }
- return{amount:null,points:null};
-}
+function parseMoney(s){const a=moneyTokens(s);return a.length?Math.max(...a):null;}
+function parsePoints(s){s=cleanDigits(s);let m=s.match(/([0-9]{1,3})\s*(?:点|占)/);return m?parseInt(m[1],10):null;}
 function findTime(lines){
  for(const l of lines){
   const m=normalizeText(l).match(/(?:20\d{2}[.\/-]\d{1,2}[.\/-]\d{1,2}\s+)?([01]?\d|2[0-3]):([0-5]\d)(?::[0-5]\d)?/);
@@ -172,48 +137,140 @@ function findTime(lines){
  }
  return null;
 }
-function parseOCR(raw,fromShortcut=false){
- const text=normalizeText(raw),lines=text.split("\n").map(s=>s.trim()).filter(Boolean);
- const sales=findSales(lines),time=findTime(lines),c=findDept(lines,false),to=findDept(lines,true);
- if(sales!=null)$("sales").value=sales;if(time)$("time").value=time;
- if(c.amount!=null)$("collab").value=c.amount;if(c.points!=null)$("collabCount").value=c.points;
- if(to.amount!=null)$("toCollab").value=to.amount;if(to.points!=null)$("toCollabCount").value=to.points;
- $("ocrRaw").value=text;render();
+function splitDailyDept(raw){
+ const t=normalizeText(raw);
+ const marker=t.search(/部門別売上/);
+ if(marker>=0)return {daily:t.slice(0,marker),dept:t.slice(marker)};
+ return {daily:t,dept:t};
+}
+function findDailySales(raw){
+ const lines=normalizeText(raw).split("\n").map(s=>s.trim()).filter(Boolean);
+
+ // 1) 同じ行または直後に「円」付き金額がある正常OCR。
+ for(let i=0;i<lines.length;i++){
+   const c=compact(lines[i]);
+   if(c.includes("値引後売上") && (c.includes("税抜")||c.includes("税"))){
+      let vals=moneyTokens(lines[i]);
+      if(vals.length)return vals[vals.length-1];
+      vals=moneyTokens(getWindow(lines,i,0,2));
+      if(vals.length)return vals[0];
+   }
+ }
+
+ // 2) このPOS帳票の縦列OCR対策。
+ // Apple OCRは左列の項目名をまとめ、その後に右列の金額をまとめて返すことがある。
+ // 「○名」の直後から支払項目に入る前までの金額列:
+ // 組単価, 客単価, 飲食計, お土産, 深夜料, 値引前売上, 値引後売上 ...
+ let guestIndex=lines.findIndex(x=>/\d+\s*名/.test(cleanDigits(x)));
+ if(guestIndex>=0){
+   let stop=lines.findIndex((x,i)=>i>guestIndex && /(お食事券|株主優待|グルメ|売掛金|テーブル決済|JOY)/i.test(x));
+   if(stop<0)stop=Math.min(lines.length,guestIndex+35);
+   const vals=[];
+   for(let i=guestIndex+1;i<stop;i++) vals.push(...moneyTokens(lines[i]));
+   if(vals.length>=7){
+      const candidate=vals[6];
+      // 売上として明らかに小さい値を除外。
+      if(candidate>=1000)return candidate;
+   }
+ }
+
+ // 3) 最終フォールバック: 値引前/値引後らしい連続した高額ペア。
+ const all=[];
+ for(const line of lines)all.push(...moneyTokens(line));
+ for(let i=0;i<all.length-1;i++){
+   const a=all[i],b=all[i+1];
+   if(a>=50000 && b>=50000 && a>=b && (a-b)<=10000)return b;
+ }
+ return null;
+}
+function findDeptRow(raw,isTO){
+ const lines=normalizeText(raw).split("\n").map(s=>s.trim()).filter(Boolean);
+ for(let i=0;i<lines.length;i++){
+  const c=compact(lines[i]);
+  const hasTO=c.includes("TOコラボ")||c.includes("TOコラホ");
+  const hasCollab=c.includes("コラボ")||c.includes("コラホ");
+  if(isTO ? !hasTO : (!hasCollab||hasTO||c.includes("クーポン")||c.includes("フェア")))continue;
+
+  // 近接撮影なら、項目名の同じ行〜次2行に点数と金額が入る。
+  for(let a=0;a<=2;a++){
+    const s=getWindow(lines,i,0,a);
+    const pts=parsePoints(s), vals=moneyTokens(s);
+    const amt=vals.find(v=>v>=100);
+    if(pts!=null && amt!=null)return {points:pts,amount:amt,ok:true};
+  }
+
+  // 点数だけは読めても、金額がOCR本文に無いケース。
+  const s=getWindow(lines,i,0,2);
+  return {points:parsePoints(s),amount:null,ok:false};
+ }
+ return {points:null,amount:null,ok:false};
+}
+function applyParsed(dailyRaw,deptRaw,fromShortcut=false){
+ const daily=normalizeText(dailyRaw||""),dept=normalizeText(deptRaw||"");
+ const dailyLines=daily.split("\n").map(s=>s.trim()).filter(Boolean);
+ const sales=findDailySales(daily);
+ const time=findTime(dailyLines);
+ const c=findDeptRow(dept,false),to=findDeptRow(dept,true);
+
+ if(sales!=null)$("sales").value=sales;
+ if(time)$("time").value=time;
+ if(c.amount!=null)$("collab").value=c.amount;
+ if(c.points!=null)$("collabCount").value=c.points;
+ if(to.amount!=null)$("toCollab").value=to.amount;
+ if(to.points!=null)$("toCollabCount").value=to.points;
+ $("ocrRaw").value=[daily,dept].filter(Boolean).join("\n\n--- 部門別 ---\n\n");
+ render();
 
  const found=[];
  if(sales!=null)found.push("売上 "+yen(sales));
- if(c.amount!=null)found.push("コラボ "+yen(c.amount));
- if(to.amount!=null)found.push("TOコラボ "+yen(to.amount));
- if(c.points!=null||to.points!=null)found.push("出個数 "+((c.points||0)+(to.points||0))+"点");
+ if(c.amount!=null)found.push("コラボ "+yen(c.amount)+(c.points!=null?`・${c.points}点`:""));
+ if(to.amount!=null)found.push("TOコラボ "+yen(to.amount)+(to.points!=null?`・${to.points}点`:""));
+
  const box=$("importStatus");
+ let warnings=[];
+ if(sales==null)warnings.push("日計売上を特定できません");
+ if(c.amount==null)warnings.push("コラボ金額がOCR本文にありません");
+ if(to.amount==null)warnings.push("TOコラボ金額がOCR本文にありません");
+
  if(found.length){
-  box.classList.add("good");
-  box.innerHTML="<b>読み取り結果</b><br>"+found.join("<br>")+"<br><small>レシートと照合してください。</small>";
+   box.classList.toggle("good",warnings.length===0);
+   box.innerHTML="<b>読み取り結果</b><br>"+found.join("<br>")+
+     (warnings.length?`<br><br><b>要確認</b><br>${warnings.join("<br>")}<br><small>部門別売上を下部へ寄って近接撮影してください。存在しない数字は推測しません。</small>`:
+      "<br><small>レシートと照合してください。</small>");
  }else{
-  box.classList.remove("good");
-  box.textContent="必要項目を特定できませんでした。OCR原文を確認して手入力してください。";
+   box.classList.remove("good");
+   box.innerHTML="<b>読み取り失敗</b><br>"+warnings.join("<br>");
  }
- if(fromShortcut) history.replaceState({},document.title,location.pathname);
- return found;
+ if(fromShortcut)history.replaceState({},document.title,location.pathname);
+ return {sales,time,c,to,warnings};
+}
+function parseOCR(raw,fromShortcut=false){
+ const parts=splitDailyDept(raw);
+ return applyParsed(parts.daily,parts.dept,fromShortcut);
 }
 $("parseTextBtn").onclick=()=>parseOCR($("ocrRaw").value);
 
 function importFromUrl(){
  const p=new URLSearchParams(location.search);
- let raw=p.get("ocr");
- if(!raw)return;
- try{raw=decodeURIComponent(raw)}catch(e){}
- parseOCR(raw,true);
+ const daily=p.get("daily"),dept=p.get("dept"),combined=p.get("ocr");
+ if(daily||dept){
+   applyParsed(daily?decodeURIComponent(daily):"",dept?decodeURIComponent(dept):"",true);
+   return;
+ }
+ if(combined){
+   let raw=combined;try{raw=decodeURIComponent(raw)}catch(e){}
+   parseOCR(raw,true);
+ }
 }
 function persistDraft(){localStorage.setItem("collabDraft",JSON.stringify({time:$("time").value,sales:$("sales").value,collab:$("collab").value,toCollab:$("toCollab").value,collabCount:$("collabCount").value,toCollabCount:$("toCollabCount").value,addAmount:$("addAmount").value,addCount:$("addCount").value,forecast:$("forecast").value,mode}))}
 function loadDraft(){try{const d=JSON.parse(localStorage.getItem("collabDraft")||"null");if(!d)return;Object.entries(d).forEach(([k,v])=>{if($(k))$(k).value=v});if(d.mode){mode=d.mode;document.querySelectorAll(".seg").forEach(x=>x.classList.toggle("active",x.dataset.mode===mode))}}catch{}}
 function getHistory(){try{return JSON.parse(localStorage.getItem("collabHistory")||"[]")}catch{return[]}}
 function setHistory(h){localStorage.setItem("collabHistory",JSON.stringify(h));renderHistory()}
 $("saveBtn").addEventListener("click",()=>{const s=snap();if(s.sales<=0){alert("売上を入力してください");return}const h=getHistory();h.unshift({id:Date.now(),date:new Date().toISOString(),time:$("time").value,sales:s.sales,collab:s.collab,count:s.count,ratio:s.sales?s.collab/s.sales:0});setHistory(h.slice(0,300));alert("保存しました")});
-$("clearBtn").addEventListener("click",()=>{if(!confirm("入力をクリアしますか？"))return;["sales","collab","toCollab","collabCount","toCollabCount","addAmount","addCount","forecast","ocrRaw"].forEach(id=>$(id).value="");$("time").value=nowTime();$("importStatus").classList.remove("good");$("importStatus").textContent="ショートカットでレシートを撮影すると、この画面が自動で開いて数値を取り込みます。";render()});
+$("clearBtn").addEventListener("click",()=>{if(!confirm("入力をクリアしますか？"))return;["sales","collab","toCollab","collabCount","toCollabCount","addAmount","addCount","forecast","ocrRaw"].forEach(id=>$(id).value="");$("time").value=nowTime();$("importStatus").classList.remove("good");$("importStatus").textContent="日計レポートと部門別売上を別々に近接撮影すると、この画面が自動で数値を取り込みます。";render()});
 function renderHistory(){const h=getHistory();$("history").innerHTML="";if(!h.length){$("history").innerHTML='<p class="note">まだ履歴はありません。</p>';return}h.forEach(i=>{const d=new Date(i.date),w=document.createElement("div");w.className="hist";w.innerHTML=`<div class="histTop"><span>${d.toLocaleDateString("ja-JP")} ${i.time||""}</span><span>${pct(i.ratio)}</span></div><div class="histMeta"><span>売上 ${yen(i.sales)}</span><span>コラボ ${yen(i.collab)}</span><span>出個数 ${i.count}点</span></div><button class="ghost" data-del="${i.id}">削除</button>`;$("history").appendChild(w)});document.querySelectorAll("[data-del]").forEach(b=>b.addEventListener("click",()=>setHistory(getHistory().filter(x=>x.id!==Number(b.dataset.del)))))}
 $("exportBtn").addEventListener("click",()=>{const h=getHistory();if(!h.length){alert("履歴がありません");return}const rows=[["日付","時間","売上","コラボ売上","構成比","出個数"]];h.slice().reverse().forEach(x=>rows.push([new Date(x.date).toLocaleDateString("ja-JP"),x.time,x.sales,x.collab,(x.ratio*100).toFixed(2),x.count]));const csv="\uFEFF"+rows.map(r=>r.join(",")).join("\n"),blob=new Blob([csv],{type:"text/csv;charset=utf-8"}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="collab_history.csv";a.click();URL.revokeObjectURL(a.href)});
-$("shortcutHelp").onclick=()=>{$("shortcutUrl").value=location.origin+location.pathname+"?ocr=【URLエンコード済みテキスト】";$("shortcutDialog").showModal()};
+$("shortcutHelp").onclick=()=>{$("shortcutUrl").value=location.origin+location.pathname+"?daily=日計OCR&dept=部門OCR";$("shortcutDialog").showModal()};
 $("closeShortcut").onclick=()=>$("shortcutDialog").close();
 $("installHelp").onclick=()=>$("helpDialog").showModal();$("closeHelp").onclick=()=>$("helpDialog").close();
 
