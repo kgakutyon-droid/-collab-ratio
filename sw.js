@@ -1,4 +1,4 @@
-const CACHE="collab-ratio-v3";
+const CACHE="collab-ratio-v4";
 const ASSETS=["./","./index.html","./sw.js","https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"];
 
 self.addEventListener("install",e=>e.waitUntil(
