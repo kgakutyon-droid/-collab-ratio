@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#111827">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="コラボ構成比">
+<title>コラボ構成比</title>
+<style>
+:root{color-scheme:light dark;--bg:#f3f4f6;--card:#fff;--text:#111827;--muted:#6b7280;--line:#e5e7eb;--accent:#111827;--accentText:#fff;--good:#047857;--danger:#b91c1c}
+@media(prefers-color-scheme:dark){:root{--bg:#0b1020;--card:#111827;--text:#f9fafb;--muted:#9ca3af;--line:#263244;--accent:#f9fafb;--accentText:#111827}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Yu Gothic",sans-serif}
+.app{max-width:720px;margin:auto;padding:env(safe-area-inset-top) 14px calc(24px + env(safe-area-inset-bottom))}
+.hero{display:flex;justify-content:space-between;align-items:center;padding:18px 4px 10px}h1{font-size:28px;margin:0}.hero p{margin:4px 0 0;color:var(--muted);font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin:12px 0;box-shadow:0 3px 16px rgba(0,0,0,.04)}
+h2{font-size:18px;margin:0 0 14px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:520px){.grid{grid-template-columns:1fr}}
+label{display:flex;flex-direction:column;gap:7px;font-size:13px;color:var(--muted)}input{width:100%;font:inherit;font-size:17px;padding:12px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--text)}
+button,.photoButton{border:0;border-radius:12px;padding:11px 14px;font:inherit;font-weight:700;cursor:pointer}.primary{background:var(--accent);color:var(--accentText)}.ghost{background:transparent;color:var(--text);border:1px solid var(--line)}.danger{background:transparent;color:var(--danger);border:1px solid var(--line)}
+.photoButton{display:block;text-align:center;background:var(--accent);color:var(--accentText)}.photoButton input{display:none}.preview{display:block;width:100%;max-height:360px;object-fit:contain;margin-top:12px;border-radius:12px;background:#000}.hidden{display:none}
+.note{font-size:12px;line-height:1.55;color:var(--muted);margin-top:10px}.segmented{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--bg);padding:5px;border-radius:14px;margin-bottom:12px}.seg{background:transparent;color:var(--muted)}.seg.active{background:var(--card);color:var(--text);box-shadow:0 1px 5px rgba(0,0,0,.08)}
+.resultTable{display:grid;border:1px solid var(--line);border-radius:14px;overflow:hidden}.resultTable>div{display:flex;justify-content:space-between;padding:12px 14px;border-bottom:1px solid var(--line)}.resultTable>div:last-child{border-bottom:0}.resultTable span{color:var(--muted)}
+.targets{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.target{border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;justify-content:space-between;gap:8px}.target strong.good{color:var(--good)}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}.sectionHead{display:flex;align-items:center;justify-content:space-between}.history{display:grid;gap:10px}.hist{border:1px solid var(--line);border-radius:12px;padding:12px}.histTop{display:flex;justify-content:space-between;font-weight:700}.histMeta{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px;color:var(--muted);font-size:13px}
+dialog{max-width:420px;border:1px solid var(--line);border-radius:18px;background:var(--card);color:var(--text);padding:20px}dialog::backdrop{background:rgba(0,0,0,.45)}
+</style>
+</head>
+<body>
+<main class="app">
+<header class="hero"><div><h1>コラボ構成比</h1><p>iPhoneだけで使えるオフライン集計</p></div><button id="installHelp" class="ghost">ホーム追加</button></header>
+
+<section class="card"><h2>レシート</h2><label class="photoButton">写真を撮る / 選ぶ<input id="photoInput" type="file" accept="image/*" capture="environment"></label><img id="photoPreview" class="preview hidden" alt="レシート"><p class="note">現時点では写真はプレビュー用です。数値は下で入力・修正します。</p></section>
+
+<section class="card"><h2>入力</h2><div class="grid">
+<label>時間<input id="time" type="time"></label>
+<label>売上（税抜・値引後）<input id="sales" inputmode="numeric" type="number" min="0" placeholder="0"></label>
+<label>コラボ<input id="collab" inputmode="numeric" type="number" min="0" placeholder="0"></label>
+<label>TOコラボ<input id="toCollab" inputmode="numeric" type="number" min="0" placeholder="0"></label>
+<label>コラボ点数<input id="collabCount" inputmode="numeric" type="number" min="0" placeholder="0"></label>
+<label>TOコラボ点数<input id="toCollabCount" inputmode="numeric" type="number" min="0" placeholder="0"></label>
+</div></section>
+
+<section class="card"><h2>追加</h2><div class="segmented"><button class="seg active" data-mode="dynamic">売上も変動</button><button class="seg" data-mode="fixed">売上そのまま</button></div><div class="grid">
+<label>追加コラボ金額<input id="addAmount" inputmode="numeric" type="number" min="0" placeholder="0"></label>
+<label>追加個数（任意）<input id="addCount" inputmode="numeric" type="number" min="0" placeholder="0"></label>
+</div></section>
+
+<section class="card"><h2>結果</h2><div class="resultTable">
+<div><span>時間</span><strong id="outTime">--:--</strong></div>
+<div><span>売上</span><strong id="outSales">0円</strong></div>
+<div><span>コラボ売上</span><strong id="outCollab">0円</strong></div>
+<div><span>構成比</span><strong id="outRatio">0.00%</strong></div>
+<div><span>出個数</span><strong id="outCount">0点</strong></div>
+</div><div id="targets" class="targets"></div><div id="breakdown" class="note"></div></section>
+
+<section class="card"><h2>売上予測</h2><label>最終売上予測<input id="forecast" inputmode="numeric" type="number" min="0" placeholder="例 300000"></label><div id="forecastTargets" class="targets"></div></section>
+
+<section class="card actions"><button id="saveBtn" class="primary">履歴に保存</button><button id="clearBtn" class="danger">入力をクリア</button></section>
+
+<section class="card"><div class="sectionHead"><h2>履歴</h2><button id="exportBtn" class="ghost">CSV出力</button></div><div id="history" class="history"></div></section>
+</main>
+
+<dialog id="helpDialog"><h3>ホーム画面に追加</h3><p>Safariでこのページを開き、共有ボタン →「ホーム画面に追加」を選びます。</p><p>初回表示後は、計算・履歴はオフラインでも使えます。</p><button id="closeHelp" class="primary">閉じる</button></dialog>
+
+<script>
+const $=id=>document.getElementById(id), targets=[.06,.08,.10,.15,.20,.30];let mode="dynamic";
+const n=id=>Math.max(0,parseInt($(id).value||"0",10)||0);
+const yen=v=>new Intl.NumberFormat("ja-JP").format(Math.round(v))+"円";
+const pct=v=>(v*100).toFixed(2)+"%";
+const nowTime=()=>{const d=new Date();return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")};
+if(!$("time").value)$("time").value=nowTime();
+function needDynamic(s,c,t){if(s<=0||c/s>=t)return 0;return Math.max(0,Math.ceil((t*s-c)/(1-t)))}
+function needForecast(f,c,t){if(f<=0)return 0;return Math.max(0,Math.ceil(f*t)-c)}
+function snap(){const s=n("sales"),c=n("collab")+n("toCollab"),cnt=n("collabCount")+n("toCollabCount"),a=n("addAmount"),ac=n("addCount");return{sales:s+(mode==="dynamic"?a:0),collab:c+a,count:cnt+ac}}
+function render(){
+ const s=snap(),r=s.sales?s.collab/s.sales:0;
+ $("outTime").textContent=$("time").value||"--:--";$("outSales").textContent=yen(s.sales);$("outCollab").textContent=yen(s.collab);$("outRatio").textContent=pct(r);$("outCount").textContent=s.count+"点";
+ $("breakdown").textContent=`内訳：コラボ ${yen(n("collab"))}・${n("collabCount")}点 ＋ TOコラボ ${yen(n("toCollab"))}・${n("toCollabCount")}点`+(n("addAmount")?` ＋ 追加 ${yen(n("addAmount"))}${n("addCount")?`・${n("addCount")}点`:""}`:"");
+ $("targets").innerHTML="";targets.forEach(t=>{const x=needDynamic(s.sales,s.collab,t),d=document.createElement("div");d.className="target";d.innerHTML=`<span>${Math.round(t*100)}%まで</span><strong class="${x===0?"good":""}">${x===0?"達成":"あと "+yen(x)}</strong>`;$("targets").appendChild(d)});
+ const f=n("forecast");$("forecastTargets").innerHTML="";if(f>0)targets.forEach(t=>{const x=needForecast(f,s.collab,t),d=document.createElement("div");d.className="target";d.innerHTML=`<span>${Math.round(t*100)}%</span><strong class="${x===0?"good":""}">${x===0?"達成":"あと "+yen(x)}</strong>`;$("forecastTargets").appendChild(d)});
+ persistDraft();
+}
+["time","sales","collab","toCollab","collabCount","toCollabCount","addAmount","addCount","forecast"].forEach(id=>$(id).addEventListener("input",render));
+document.querySelectorAll(".seg").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".seg").forEach(x=>x.classList.remove("active"));b.classList.add("active");mode=b.dataset.mode;render()}));
+$("photoInput").addEventListener("change",e=>{const f=e.target.files?.[0];if(!f)return;const u=URL.createObjectURL(f);$("photoPreview").src=u;$("photoPreview").classList.remove("hidden")});
+function persistDraft(){localStorage.setItem("collabDraft",JSON.stringify({time:$("time").value,sales:$("sales").value,collab:$("collab").value,toCollab:$("toCollab").value,collabCount:$("collabCount").value,toCollabCount:$("toCollabCount").value,addAmount:$("addAmount").value,addCount:$("addCount").value,forecast:$("forecast").value,mode}))}
+function loadDraft(){try{const d=JSON.parse(localStorage.getItem("collabDraft")||"null");if(!d)return;Object.entries(d).forEach(([k,v])=>{if($(k))$(k).value=v});if(d.mode){mode=d.mode;document.querySelectorAll(".seg").forEach(x=>x.classList.toggle("active",x.dataset.mode===mode))}}catch{}}
+function getHistory(){try{return JSON.parse(localStorage.getItem("collabHistory")||"[]")}catch{return[]}}
+function setHistory(h){localStorage.setItem("collabHistory",JSON.stringify(h));renderHistory()}
+$("saveBtn").addEventListener("click",()=>{const s=snap();if(s.sales<=0){alert("売上を入力してください");return}const h=getHistory();h.unshift({id:Date.now(),date:new Date().toISOString(),time:$("time").value,sales:s.sales,collab:s.collab,count:s.count,ratio:s.sales?s.collab/s.sales:0});setHistory(h.slice(0,300));alert("保存しました")});
+$("clearBtn").addEventListener("click",()=>{if(!confirm("入力をクリアしますか？"))return;["sales","collab","toCollab","collabCount","toCollabCount","addAmount","addCount","forecast"].forEach(id=>$(id).value="");$("time").value=nowTime();$("photoPreview").classList.add("hidden");$("photoInput").value="";render()});
+function renderHistory(){const h=getHistory();$("history").innerHTML="";if(!h.length){$("history").innerHTML='<p class="note">まだ履歴はありません。</p>';return}h.forEach(i=>{const d=new Date(i.date),w=document.createElement("div");w.className="hist";w.innerHTML=`<div class="histTop"><span>${d.toLocaleDateString("ja-JP")} ${i.time||""}</span><span>${pct(i.ratio)}</span></div><div class="histMeta"><span>売上 ${yen(i.sales)}</span><span>コラボ ${yen(i.collab)}</span><span>出個数 ${i.count}点</span></div><button class="ghost" data-del="${i.id}">削除</button>`;$("history").appendChild(w)});document.querySelectorAll("[data-del]").forEach(b=>b.addEventListener("click",()=>setHistory(getHistory().filter(x=>x.id!==Number(b.dataset.del)))))}
+$("exportBtn").addEventListener("click",()=>{const h=getHistory();if(!h.length){alert("履歴がありません");return}const rows=[["日付","時間","売上","コラボ売上","構成比","出個数"]];h.slice().reverse().forEach(x=>rows.push([new Date(x.date).toLocaleDateString("ja-JP"),x.time,x.sales,x.collab,(x.ratio*100).toFixed(2),x.count]));const csv="\uFEFF"+rows.map(r=>r.join(",")).join("\n"),blob=new Blob([csv],{type:"text/csv;charset=utf-8"}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="collab_history.csv";a.click();URL.revokeObjectURL(a.href)});
+$("installHelp").onclick=()=>$("helpDialog").showModal();$("closeHelp").onclick=()=>$("helpDialog").close();
+loadDraft();render();renderHistory();if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
+</script>
+</body>
+</html>
