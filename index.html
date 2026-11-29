@@ -8,94 +8,180 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="コラボ構成比">
 <title>コラボ構成比</title>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <style>
 :root{color-scheme:light dark;--bg:#f3f4f6;--card:#fff;--text:#111827;--muted:#6b7280;--line:#e5e7eb;--accent:#111827;--accentText:#fff;--good:#047857;--danger:#b91c1c;--blue:#2563eb}
 @media(prefers-color-scheme:dark){:root{--bg:#0b1020;--card:#111827;--text:#f9fafb;--muted:#9ca3af;--line:#263244;--accent:#f9fafb;--accentText:#111827;--blue:#60a5fa}}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Yu Gothic",sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Yu Gothic",sans-serif}
 .app{max-width:720px;margin:auto;padding:env(safe-area-inset-top) 14px calc(24px + env(safe-area-inset-bottom))}
-.hero{display:flex;justify-content:space-between;align-items:center;padding:18px 4px 10px;gap:12px}h1{font-size:28px;margin:0}.hero p{margin:4px 0 0;color:var(--muted);font-size:13px}
+.hero{display:flex;justify-content:space-between;align-items:center;padding:18px 4px 10px;gap:12px}
+h1{font-size:28px;margin:0}.hero p{margin:4px 0 0;color:var(--muted);font-size:13px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin:12px 0;box-shadow:0 3px 16px rgba(0,0,0,.04)}
-h2{font-size:18px;margin:0 0 14px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:520px){.grid{grid-template-columns:1fr}}
-label{display:flex;flex-direction:column;gap:7px;font-size:13px;color:var(--muted)}input,textarea{width:100%;font:inherit;font-size:17px;padding:12px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--text)}
-button{border:0;border-radius:12px;padding:11px 14px;font:inherit;font-weight:700;cursor:pointer}.primary{background:var(--accent);color:var(--accentText)}.blue{background:var(--blue);color:#fff}.ghost{background:transparent;color:var(--text);border:1px solid var(--line)}.danger{background:transparent;color:var(--danger);border:1px solid var(--line)}
-.note{font-size:12px;line-height:1.55;color:var(--muted);margin-top:10px}.segmented{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--bg);padding:5px;border-radius:14px;margin-bottom:12px}.seg{background:transparent;color:var(--muted)}.seg.active{background:var(--card);color:var(--text);box-shadow:0 1px 5px rgba(0,0,0,.08)}
-.resultTable{display:grid;border:1px solid var(--line);border-radius:14px;overflow:hidden}.resultTable>div{display:flex;justify-content:space-between;padding:12px 14px;border-bottom:1px solid var(--line)}.resultTable>div:last-child{border-bottom:0}.resultTable span{color:var(--muted)}
-.targets{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.target{border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;justify-content:space-between;gap:8px}.target strong.good{color:var(--good)}
-.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}.sectionHead{display:flex;align-items:center;justify-content:space-between}.history{display:grid;gap:10px}.hist{border:1px solid var(--line);border-radius:12px;padding:12px}.histTop{display:flex;justify-content:space-between;font-weight:700}.histMeta{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px;color:var(--muted);font-size:13px}
-.heroButton{width:100%;font-size:18px;padding:16px}.statusBox{border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:12px}.statusBox.good{border-color:var(--good)}textarea{min-height:180px;font-size:12px;line-height:1.45;margin-top:8px}
-details{margin-top:12px}summary{cursor:pointer;color:var(--muted);font-size:13px}.badge{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:3px 8px;font-size:11px;color:var(--muted);margin-left:6px}
-dialog{max-width:500px;border:1px solid var(--line);border-radius:18px;background:var(--card);color:var(--text);padding:20px}dialog::backdrop{background:rgba(0,0,0,.45)}
-ol{padding-left:22px;line-height:1.7}code{word-break:break-all;font-size:12px}
+h2{font-size:18px;margin:0 0 14px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+label{display:flex;flex-direction:column;gap:7px;font-size:13px;color:var(--muted)}
+input,textarea{width:100%;font:inherit;font-size:17px;padding:12px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--text)}
+button,.photoButton{border:0;border-radius:12px;padding:11px 14px;font:inherit;font-weight:700;cursor:pointer}
+.primary{background:var(--accent);color:var(--accentText)}.blue{background:var(--blue);color:#fff}
+.ghost{background:transparent;color:var(--text);border:1px solid var(--line)}.danger{background:transparent;color:var(--danger);border:1px solid var(--line)}
+.photoButton{display:block;text-align:center;background:var(--accent);color:var(--accentText)}
+.photoButton input{display:none}
+.albumButton{background:transparent;color:var(--text);border:1px solid var(--line)}
+.preview{display:block;width:100%;max-height:240px;object-fit:contain;margin-top:10px;border-radius:12px;background:#000}
+.hidden{display:none}
+.note{font-size:12px;line-height:1.55;color:var(--muted);margin-top:10px}
+.segmented{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--bg);padding:5px;border-radius:14px;margin-bottom:12px}
+.seg{background:transparent;color:var(--muted)}.seg.active{background:var(--card);color:var(--text);box-shadow:0 1px 5px rgba(0,0,0,.08)}
+.resultTable{display:grid;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.resultTable>div{display:flex;justify-content:space-between;padding:12px 14px;border-bottom:1px solid var(--line)}
+.resultTable>div:last-child{border-bottom:0}.resultTable span{color:var(--muted)}
+.targets{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.target{border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;justify-content:space-between;gap:8px}
+.target strong.good{color:var(--good)}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sectionHead{display:flex;align-items:center;justify-content:space-between}
+.history{display:grid;gap:10px}.hist{border:1px solid var(--line);border-radius:12px;padding:12px}
+.histTop{display:flex;justify-content:space-between;font-weight:700}
+.histMeta{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px;color:var(--muted);font-size:13px}
+.ocrSlots{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ocrSlot{border:1px solid var(--line);border-radius:14px;padding:12px}
+.ocrSlot h3{font-size:15px;margin:0 0 10px}
+.albumSlot{grid-column:1/-1}
+.albumButtons{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ocrActions{display:grid;gap:8px;margin-top:12px}
+.progressWrap{margin-top:12px}.progressTrack{height:8px;background:var(--bg);border-radius:999px;overflow:hidden}
+.progressBar{height:100%;width:0;background:var(--blue);transition:width .2s}.status{font-size:13px;color:var(--muted);margin-top:7px}
+details{margin-top:12px}summary{cursor:pointer;color:var(--muted);font-size:13px}
+textarea{min-height:150px;font-size:12px;line-height:1.4;margin-top:8px}
+.badge{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:3px 8px;font-size:11px;color:var(--muted);margin-left:6px}
+dialog{max-width:420px;border:1px solid var(--line);border-radius:18px;background:var(--card);color:var(--text);padding:20px}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+@media(max-width:520px){.grid,.ocrSlots,.albumButtons{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
 <main class="app">
-<header class="hero"><div><h1>コラボ構成比</h1><p>iPhoneネイティブOCR連携 v4</p></div><button id="installHelp" class="ghost">設定</button></header>
+<header class="hero">
+  <div><h1>コラボ構成比</h1><p>iPhone用・OCR対応</p></div>
+  <button id="installHelp" class="ghost">ホーム追加</button>
+</header>
 
 <section class="card">
-  <h2>高精度OCR <span class="badge">iPhone標準OCR</span></h2>
-  <button id="shortcutHelp" class="blue heroButton">「コラボOCR」ショートカットの作り方</button>
-  <div id="importStatus" class="statusBox">
-    日計レポートと部門別売上を別々に近接撮影すると、この画面が自動で数値を取り込みます。
+  <h2>レシート自動読取 <span class="badge">OCR β</span></h2>
+  <div class="ocrSlots">
+    <div class="ocrSlot">
+      <h3>① 日計レポート</h3>
+      <label class="photoButton">カメラで撮る
+        <input id="salesPhotoCamera" type="file" accept="image/*" capture="environment">
+      </label>
+      <img id="salesPreview" class="preview hidden" alt="日計レポート">
+    </div>
+
+    <div class="ocrSlot">
+      <h3>② 部門別売上</h3>
+      <label class="photoButton">カメラで撮る
+        <input id="deptPhotoCamera" type="file" accept="image/*" capture="environment">
+      </label>
+      <img id="deptPreview" class="preview hidden" alt="部門別売上">
+    </div>
+
+    <div class="ocrSlot albumSlot">
+      <h3>③ アルバムから選択</h3>
+      <div class="albumButtons">
+        <label class="photoButton albumButton">日計レポートを選ぶ
+          <input id="salesPhotoAlbum" type="file" accept="image/*">
+        </label>
+        <label class="photoButton albumButton">部門別売上を選ぶ
+          <input id="deptPhotoAlbum" type="file" accept="image/*">
+        </label>
+      </div>
+      <p class="note">すでに「写真」アプリへ保存してある画像はこちらから選択できます。</p>
+    </div>
   </div>
-  <p class="note">今回のレシート形式専用に解析を改善しました。日計は縦列の数値にも対応し、部門別は金額がOCR本文に存在しない場合は誤った金額を推測せず警告します。</p>
+
+  <div class="ocrActions">
+    <button id="ocrBtn" class="blue">写真から自動入力</button>
+    <button id="parseTextBtn" class="ghost">下のOCR原文を再解析</button>
+  </div>
+
+  <div class="progressWrap hidden" id="progressWrap">
+    <div class="progressTrack"><div class="progressBar" id="progressBar"></div></div>
+    <div class="status" id="ocrStatus">準備中…</div>
+  </div>
+
+  <p class="note">カメラ撮影でもアルバム画像でもOCRできます。初回のOCRだけは認識エンジンを読み込むためインターネット接続が必要です。認識結果は必ず下の入力欄で確認・修正してください。</p>
+
   <details>
-    <summary>OCR文字を直接貼り付けて解析</summary>
-    <textarea id="ocrRaw" placeholder="iPhoneの写真アプリで「テキストを認識」→すべてコピーした文字を貼り付けても使えます。"></textarea>
-    <button id="parseTextBtn" class="ghost" style="margin-top:8px;width:100%">貼り付けた文字を解析</button>
+    <summary>OCR原文を見る / 貼り付ける</summary>
+    <textarea id="ocrRaw" placeholder="OCRした文字列がここに入ります。iPhoneの「テキストを認識」でコピーした文章を貼り付けても解析できます。"></textarea>
   </details>
 </section>
 
-<section class="card"><h2>入力・修正</h2><div class="grid">
-<label>時間<input id="time" type="time"></label>
-<label>売上（税抜・値引後）<input id="sales" inputmode="numeric" type="number" min="0" placeholder="0"></label>
-<label>コラボ<input id="collab" inputmode="numeric" type="number" min="0" placeholder="0"></label>
-<label>TOコラボ<input id="toCollab" inputmode="numeric" type="number" min="0" placeholder="0"></label>
-<label>コラボ点数<input id="collabCount" inputmode="numeric" type="number" min="0" placeholder="0"></label>
-<label>TOコラボ点数<input id="toCollabCount" inputmode="numeric" type="number" min="0" placeholder="0"></label>
-</div></section>
+<section class="card">
+  <h2>入力・修正</h2>
+  <div class="grid">
+    <label>時間<input id="time" type="time"></label>
+    <label>売上（税抜・値引後）<input id="sales" inputmode="numeric" type="number" min="0" placeholder="0"></label>
+    <label>コラボ<input id="collab" inputmode="numeric" type="number" min="0" placeholder="0"></label>
+    <label>TOコラボ<input id="toCollab" inputmode="numeric" type="number" min="0" placeholder="0"></label>
+    <label>コラボ点数<input id="collabCount" inputmode="numeric" type="number" min="0" placeholder="0"></label>
+    <label>TOコラボ点数<input id="toCollabCount" inputmode="numeric" type="number" min="0" placeholder="0"></label>
+  </div>
+</section>
 
-<section class="card"><h2>追加</h2><div class="segmented"><button class="seg active" data-mode="dynamic">売上も変動</button><button class="seg" data-mode="fixed">売上そのまま</button></div><div class="grid">
-<label>追加コラボ金額<input id="addAmount" inputmode="numeric" type="number" min="0" placeholder="0"></label>
-<label>追加個数（任意）<input id="addCount" inputmode="numeric" type="number" min="0" placeholder="0"></label>
-</div></section>
+<section class="card">
+  <h2>追加</h2>
+  <div class="segmented">
+    <button class="seg active" data-mode="dynamic">売上も変動</button>
+    <button class="seg" data-mode="fixed">売上そのまま</button>
+  </div>
+  <div class="grid">
+    <label>追加コラボ金額<input id="addAmount" inputmode="numeric" type="number" min="0" placeholder="0"></label>
+    <label>追加個数（任意）<input id="addCount" inputmode="numeric" type="number" min="0" placeholder="0"></label>
+  </div>
+</section>
 
-<section class="card"><h2>結果</h2><div class="resultTable">
-<div><span>時間</span><strong id="outTime">--:--</strong></div>
-<div><span>売上</span><strong id="outSales">0円</strong></div>
-<div><span>コラボ売上</span><strong id="outCollab">0円</strong></div>
-<div><span>構成比</span><strong id="outRatio">0.00%</strong></div>
-<div><span>出個数</span><strong id="outCount">0点</strong></div>
-</div><div id="targets" class="targets"></div><div id="breakdown" class="note"></div></section>
+<section class="card">
+  <h2>結果</h2>
+  <div class="resultTable">
+    <div><span>時間</span><strong id="outTime">--:--</strong></div>
+    <div><span>売上</span><strong id="outSales">0円</strong></div>
+    <div><span>コラボ売上</span><strong id="outCollab">0円</strong></div>
+    <div><span>構成比</span><strong id="outRatio">0.00%</strong></div>
+    <div><span>出個数</span><strong id="outCount">0点</strong></div>
+  </div>
+  <div id="targets" class="targets"></div>
+  <div id="breakdown" class="note"></div>
+</section>
 
-<section class="card"><h2>売上予測</h2><label>最終売上予測<input id="forecast" inputmode="numeric" type="number" min="0" placeholder="例 300000"></label><div id="forecastTargets" class="targets"></div></section>
+<section class="card">
+  <h2>売上予測</h2>
+  <label>最終売上予測<input id="forecast" inputmode="numeric" type="number" min="0" placeholder="例 300000"></label>
+  <div id="forecastTargets" class="targets"></div>
+</section>
 
-<section class="card actions"><button id="saveBtn" class="primary">履歴に保存</button><button id="clearBtn" class="danger">入力をクリア</button></section>
+<section class="card actions">
+  <button id="saveBtn" class="primary">履歴に保存</button>
+  <button id="clearBtn" class="danger">入力をクリア</button>
+</section>
 
-<section class="card"><div class="sectionHead"><h2>履歴</h2><button id="exportBtn" class="ghost">CSV出力</button></div><div id="history" class="history"></div></section>
+<section class="card">
+  <div class="sectionHead"><h2>履歴</h2><button id="exportBtn" class="ghost">CSV出力</button></div>
+  <div id="history" class="history"></div>
+</section>
 </main>
 
-<dialog id="shortcutDialog">
-<h3>ショートカット「コラボOCR」を作る</h3>
-<p>精度を上げるため、レシートを<b>2回に分けて近接撮影</b>します。</p>
-<ol>
-<li>「テキスト」→ <b>日計レポートを近くから撮影</b></li>
-<li><b>写真を撮る</b> → <b>画像からテキストを抽出</b> → <b>URLエンコード</b>。結果を変数「日計OCR」にする</li>
-<li>「テキスト」→ <b>部門別売上の下部（コラボ〜TOコラボが見える範囲）を近くから撮影</b></li>
-<li><b>写真を撮る</b> → <b>画像からテキストを抽出</b> → <b>URLエンコード</b>。結果を変数「部門OCR」にする</li>
-<li><b>テキスト</b> を追加し、下のURLを入れる。<code>日計OCR</code> と <code>部門OCR</code> の箇所をそれぞれ変数に置き換える</li>
-<li><b>URLを開く</b></li>
-</ol>
-<p><b>⑤に入れるURL</b></p>
-<textarea id="shortcutUrl" readonly></textarea>
-<p class="note">ショートカット名を「コラボOCR」にしてください。部門別売上はレシート全体ではなく、コラボとTOコラボの行が読めるように下部へ寄って撮るのがポイントです。</p>
-<button id="closeShortcut" class="primary" style="width:100%">閉じる</button>
+<dialog id="helpDialog">
+  <h3>ホーム画面に追加</h3>
+  <p>Safariで共有 →「ホーム画面に追加」を選びます。</p>
+  <p>計算と履歴はオフライン利用できます。OCRの初回準備には通信が必要です。</p>
+  <button id="closeHelp" class="primary">閉じる</button>
 </dialog>
 
-<dialog id="helpDialog"><h3>設定</h3><p>このWebアプリはホーム画面に追加して利用できます。OCRは「ショートカット」アプリ経由でiPhone標準の文字認識を使います。</p><button id="closeHelp" class="primary">閉じる</button></dialog>
-
 <script>
-const $=id=>document.getElementById(id), targets=[.06,.08,.10,.15,.20,.30];let mode="dynamic";
+const $=id=>document.getElementById(id),targets=[.06,.08,.10,.15,.20,.30];
+let mode="dynamic",salesFile=null,deptFile=null,ocrWorker=null;
 const n=id=>Math.max(0,parseInt($(id).value||"0",10)||0);
 const yen=v=>new Intl.NumberFormat("ja-JP").format(Math.round(v))+"円";
 const pct=v=>(v*100).toFixed(2)+"%";
@@ -108,173 +194,178 @@ function snap(){const s=n("sales"),c=n("collab")+n("toCollab"),cnt=n("collabCoun
 
 function render(){
  const s=snap(),r=s.sales?s.collab/s.sales:0;
- $("outTime").textContent=$("time").value||"--:--";$("outSales").textContent=yen(s.sales);$("outCollab").textContent=yen(s.collab);$("outRatio").textContent=pct(r);$("outCount").textContent=s.count+"点";
+ $("outTime").textContent=$("time").value||"--:--";
+ $("outSales").textContent=yen(s.sales);
+ $("outCollab").textContent=yen(s.collab);
+ $("outRatio").textContent=pct(r);
+ $("outCount").textContent=s.count+"点";
  $("breakdown").textContent=`内訳：コラボ ${yen(n("collab"))}・${n("collabCount")}点 ＋ TOコラボ ${yen(n("toCollab"))}・${n("toCollabCount")}点`+(n("addAmount")?` ＋ 追加 ${yen(n("addAmount"))}${n("addCount")?`・${n("addCount")}点`:""}`:"");
- $("targets").innerHTML="";targets.forEach(t=>{const x=needDynamic(s.sales,s.collab,t),d=document.createElement("div");d.className="target";d.innerHTML=`<span>${Math.round(t*100)}%まで</span><strong class="${x===0?"good":""}">${x===0?"達成":"あと "+yen(x)}</strong>`;$("targets").appendChild(d)});
- const f=n("forecast");$("forecastTargets").innerHTML="";if(f>0)targets.forEach(t=>{const x=needForecast(f,s.collab,t),d=document.createElement("div");d.className="target";d.innerHTML=`<span>${Math.round(t*100)}%</span><strong class="${x===0?"good":""}">${x===0?"達成":"あと "+yen(x)}</strong>`;$("forecastTargets").appendChild(d)});
+ $("targets").innerHTML="";
+ targets.forEach(t=>{const x=needDynamic(s.sales,s.collab,t),d=document.createElement("div");d.className="target";d.innerHTML=`<span>${Math.round(t*100)}%まで</span><strong class="${x===0?"good":""}">${x===0?"達成":"あと "+yen(x)}</strong>`;$("targets").appendChild(d)});
+ const f=n("forecast");$("forecastTargets").innerHTML="";
+ if(f>0)targets.forEach(t=>{const x=needForecast(f,s.collab,t),d=document.createElement("div");d.className="target";d.innerHTML=`<span>${Math.round(t*100)}%</span><strong class="${x===0?"good":""}">${x===0?"達成":"あと "+yen(x)}</strong>`;$("forecastTargets").appendChild(d)});
  persistDraft();
 }
+
 ["time","sales","collab","toCollab","collabCount","toCollabCount","addAmount","addCount","forecast"].forEach(id=>$(id).addEventListener("input",render));
 document.querySelectorAll(".seg").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".seg").forEach(x=>x.classList.remove("active"));b.classList.add("active");mode=b.dataset.mode;render()}));
 
-function normalizeText(t){
- return (t||"").normalize("NFKC").replace(/\r/g,"").replace(/[，]/g,",").replace(/[：]/g,":").replace(/[¥￥]/g,"円").replace(/\bT0\b/gi,"TO").replace(/T0コラ/gi,"TOコラ");
+function bindPhoto(inputId,previewId,setter){
+ $(inputId).addEventListener("change",e=>{
+   const f=e.target.files?.[0]; if(!f)return;
+   setter(f);
+   const u=URL.createObjectURL(f);
+   $(previewId).src=u;
+   $(previewId).classList.remove("hidden");
+ });
 }
-function cleanDigits(s){return (s||"").replace(/[OoＯ〇]/g,"0").replace(/[Il１]/g,"1");}
-function compact(s){return normalizeText(s).replace(/\s+/g,"").toUpperCase()}
-function getWindow(lines,i,before=0,after=2){return lines.slice(Math.max(0,i-before),Math.min(lines.length,i+after+1)).join(" ");}
-function moneyTokens(s){
- s=cleanDigits(s);
- return [...s.matchAll(/([0-9]{1,3}(?:,[0-9]{3})+|[0-9]{2,7})\s*円/g)]
-  .map(m=>parseInt(m[1].replace(/,/g,""),10)).filter(Number.isFinite);
-}
-function parseMoney(s){const a=moneyTokens(s);return a.length?Math.max(...a):null;}
-function parsePoints(s){s=cleanDigits(s);let m=s.match(/([0-9]{1,3})\s*(?:点|占)/);return m?parseInt(m[1],10):null;}
-function findTime(lines){
- for(const l of lines){
-  const m=normalizeText(l).match(/(?:20\d{2}[.\/-]\d{1,2}[.\/-]\d{1,2}\s+)?([01]?\d|2[0-3]):([0-5]\d)(?::[0-5]\d)?/);
-  if(m)return String(m[1]).padStart(2,"0")+":"+m[2];
- }
- return null;
-}
-function splitDailyDept(raw){
- const t=normalizeText(raw);
- const marker=t.search(/部門別売上/);
- if(marker>=0)return {daily:t.slice(0,marker),dept:t.slice(marker)};
- return {daily:t,dept:t};
-}
-function findDailySales(raw){
- const lines=normalizeText(raw).split("\n").map(s=>s.trim()).filter(Boolean);
+bindPhoto("salesPhotoCamera","salesPreview",f=>salesFile=f);
+bindPhoto("deptPhotoCamera","deptPreview",f=>deptFile=f);
+bindPhoto("salesPhotoAlbum","salesPreview",f=>salesFile=f);
+bindPhoto("deptPhotoAlbum","deptPreview",f=>deptFile=f);
 
- // 1) 同じ行または直後に「円」付き金額がある正常OCR。
+function setProgress(p,msg){
+ $("progressWrap").classList.remove("hidden");
+ $("progressBar").style.width=Math.max(0,Math.min(100,p))+"%";
+ $("ocrStatus").textContent=msg;
+}
+async function prepareImage(file){
+ const bitmap=await createImageBitmap(file);
+ const max=1900,scale=Math.min(1,max/Math.max(bitmap.width,bitmap.height));
+ const w=Math.max(1,Math.round(bitmap.width*scale)),h=Math.max(1,Math.round(bitmap.height*scale));
+ const c=document.createElement("canvas");c.width=w;c.height=h;const ctx=c.getContext("2d");
+ ctx.drawImage(bitmap,0,0,w,h);
+ const img=ctx.getImageData(0,0,w,h),d=img.data;
+ for(let i=0;i<d.length;i+=4){
+   const g=.299*d[i]+.587*d[i+1]+.114*d[i+2];
+   const v=Math.max(0,Math.min(255,(g-128)*1.45+128));
+   d[i]=d[i+1]=d[i+2]=v;
+ }
+ ctx.putImageData(img,0,0);return c;
+}
+async function getWorker(){
+ if(ocrWorker)return ocrWorker;
+ if(!window.Tesseract)throw new Error("OCRライブラリを読み込めません。通信を確認してください。");
+ setProgress(4,"OCRエンジンを準備中…");
+ ocrWorker=await Tesseract.createWorker(["jpn","eng"],1,{
+   logger:m=>{
+     if(m.status==="loading tesseract core")setProgress(8,"OCRエンジン読込中…");
+     else if(m.status==="loading language traineddata")setProgress(14,"日本語辞書を読込中…");
+     else if(m.status==="initializing api")setProgress(20,"OCRを初期化中…");
+     else if(m.status==="recognizing text")setProgress(25+Math.round((m.progress||0)*70),`文字認識中… ${Math.round((m.progress||0)*100)}%`);
+   }
+ });
+ return ocrWorker;
+}
+async function recognizeFile(file,label){
+ const worker=await getWorker();setProgress(22,`${label}の画像を整えています…`);
+ const canvas=await prepareImage(file);
+ const ret=await worker.recognize(canvas);
+ return ret.data.text||"";
+}
+$("ocrBtn").addEventListener("click",async()=>{
+ if(!salesFile&&!deptFile){alert("日計レポートか部門別売上の写真を選んでください。");return}
+ $("ocrBtn").disabled=true;
+ try{
+   let parts=[];
+   if(salesFile){setProgress(5,"日計レポートを読み取り中…");parts.push(await recognizeFile(salesFile,"日計レポート"))}
+   if(deptFile){setProgress(5,"部門別売上を読み取り中…");parts.push(await recognizeFile(deptFile,"部門別売上"))}
+   const text=parts.join("\n\n--- 次の写真 ---\n\n");$("ocrRaw").value=text;
+   parseOCR(text);setProgress(100,"読み取り完了。数値を確認してください。");
+ }catch(e){
+   console.error(e);setProgress(0,"OCRに失敗しました。通信・写真を確認してください。");
+   alert("OCRに失敗しました。\n"+(e?.message||e));
+ }finally{$("ocrBtn").disabled=false}
+});
+$("parseTextBtn").addEventListener("click",()=>parseOCR($("ocrRaw").value));
+
+function normalizeText(t){return(t||"").replace(/\r/g,"").replace(/[，、]/g,",").replace(/[：]/g,":").replace(/[（]/g,"(").replace(/[）]/g,")").replace(/[¥￥]/g,"円").replace(/T0/g,"TO").replace(/ＴＯ/g,"TO")}
+function compact(s){return s.replace(/\s+/g,"").toUpperCase()}
+function moneyFrom(s){const m=[...s.matchAll(/([0-9][0-9,]{1,8})\s*円/g)].map(x=>parseInt(x[1].replace(/,/g,""),10)).filter(Number.isFinite);return m.length?Math.max(...m):null}
+function pointsFrom(s){const m=s.match(/([0-9]{1,3})\s*点/);return m?parseInt(m[1],10):null}
+function nearby(lines,i,n=1){return lines.slice(i,Math.min(lines.length,i+n+1)).join(" ")}
+function parseDept(lines,isTO=false){
  for(let i=0;i<lines.length;i++){
    const c=compact(lines[i]);
-   if(c.includes("値引後売上") && (c.includes("税抜")||c.includes("税"))){
-      let vals=moneyTokens(lines[i]);
-      if(vals.length)return vals[vals.length-1];
-      vals=moneyTokens(getWindow(lines,i,0,2));
-      if(vals.length)return vals[0];
+   if(isTO){
+     if(!(c.includes("TOコラボ")||c.includes("TOコラホ")))continue;
+   }else{
+     if(!(c.includes("コラボ")||c.includes("コラホ")))continue;
+     if(c.includes("TOコラボ")||c.includes("TOコラホ")||c.includes("クーポン")||c.includes("フェア"))continue;
    }
+   let s=lines[i],amount=moneyFrom(s),points=pointsFrom(s);
+   if(amount==null||points==null){s=nearby(lines,i,1);amount=amount??moneyFrom(s);points=points??pointsFrom(s)}
+   if(amount!=null||points!=null)return{amount,points};
  }
-
- // 2) このPOS帳票の縦列OCR対策。
- // Apple OCRは左列の項目名をまとめ、その後に右列の金額をまとめて返すことがある。
- // 「○名」の直後から支払項目に入る前までの金額列:
- // 組単価, 客単価, 飲食計, お土産, 深夜料, 値引前売上, 値引後売上 ...
- let guestIndex=lines.findIndex(x=>/\d+\s*名/.test(cleanDigits(x)));
- if(guestIndex>=0){
-   let stop=lines.findIndex((x,i)=>i>guestIndex && /(お食事券|株主優待|グルメ|売掛金|テーブル決済|JOY)/i.test(x));
-   if(stop<0)stop=Math.min(lines.length,guestIndex+35);
-   const vals=[];
-   for(let i=guestIndex+1;i<stop;i++) vals.push(...moneyTokens(lines[i]));
-   if(vals.length>=7){
-      const candidate=vals[6];
-      // 売上として明らかに小さい値を除外。
-      if(candidate>=1000)return candidate;
-   }
- }
-
- // 3) 最終フォールバック: 値引前/値引後らしい連続した高額ペア。
- const all=[];
- for(const line of lines)all.push(...moneyTokens(line));
- for(let i=0;i<all.length-1;i++){
-   const a=all[i],b=all[i+1];
-   if(a>=50000 && b>=50000 && a>=b && (a-b)<=10000)return b;
- }
- return null;
+ return{amount:null,points:null};
 }
-function findDeptRow(raw,isTO){
- const lines=normalizeText(raw).split("\n").map(s=>s.trim()).filter(Boolean);
+function parseOCR(raw){
+ const text=normalizeText(raw),lines=text.split("\n").map(s=>s.trim()).filter(Boolean);
+ let sales=null,time=null;
  for(let i=0;i<lines.length;i++){
-  const c=compact(lines[i]);
-  const hasTO=c.includes("TOコラボ")||c.includes("TOコラホ");
-  const hasCollab=c.includes("コラボ")||c.includes("コラホ");
-  if(isTO ? !hasTO : (!hasCollab||hasTO||c.includes("クーポン")||c.includes("フェア")))continue;
-
-  // 近接撮影なら、項目名の同じ行〜次2行に点数と金額が入る。
-  for(let a=0;a<=2;a++){
-    const s=getWindow(lines,i,0,a);
-    const pts=parsePoints(s), vals=moneyTokens(s);
-    const amt=vals.find(v=>v>=100);
-    if(pts!=null && amt!=null)return {points:pts,amount:amt,ok:true};
-  }
-
-  // 点数だけは読めても、金額がOCR本文に無いケース。
-  const s=getWindow(lines,i,0,2);
-  return {points:parsePoints(s),amount:null,ok:false};
+   const c=compact(lines[i]);
+   if(c.includes("値引後売上")&&c.includes("税抜")){
+     sales=moneyFrom(lines[i])??moneyFrom(nearby(lines,i,1));if(sales!=null)break;
+   }
  }
- return {points:null,amount:null,ok:false};
-}
-function applyParsed(dailyRaw,deptRaw,fromShortcut=false){
- const daily=normalizeText(dailyRaw||""),dept=normalizeText(deptRaw||"");
- const dailyLines=daily.split("\n").map(s=>s.trim()).filter(Boolean);
- const sales=findDailySales(daily);
- const time=findTime(dailyLines);
- const c=findDeptRow(dept,false),to=findDeptRow(dept,true);
-
+ if(sales==null){
+   for(let i=0;i<lines.length;i++){
+     if(compact(lines[i]).includes("値引後売上")){
+       sales=moneyFrom(lines[i])??moneyFrom(nearby(lines,i,1));if(sales!=null)break;
+     }
+   }
+ }
+ for(const l of lines){
+   const m=l.match(/(?:20\d{2}[.\/-]\d{1,2}[.\/-]\d{1,2}\s+)?([01]?\d|2[0-3]):([0-5]\d)(?::[0-5]\d)?/);
+   if(m){time=String(m[1]).padStart(2,"0")+":"+m[2];break}
+ }
+ const collab=parseDept(lines,false),to=parseDept(lines,true);
  if(sales!=null)$("sales").value=sales;
  if(time)$("time").value=time;
- if(c.amount!=null)$("collab").value=c.amount;
- if(c.points!=null)$("collabCount").value=c.points;
+ if(collab.amount!=null)$("collab").value=collab.amount;
+ if(collab.points!=null)$("collabCount").value=collab.points;
  if(to.amount!=null)$("toCollab").value=to.amount;
  if(to.points!=null)$("toCollabCount").value=to.points;
- $("ocrRaw").value=[daily,dept].filter(Boolean).join("\n\n--- 部門別 ---\n\n");
  render();
-
  const found=[];
  if(sales!=null)found.push("売上 "+yen(sales));
- if(c.amount!=null)found.push("コラボ "+yen(c.amount)+(c.points!=null?`・${c.points}点`:""));
- if(to.amount!=null)found.push("TOコラボ "+yen(to.amount)+(to.points!=null?`・${to.points}点`:""));
-
- const box=$("importStatus");
- let warnings=[];
- if(sales==null)warnings.push("日計売上を特定できません");
- if(c.amount==null)warnings.push("コラボ金額がOCR本文にありません");
- if(to.amount==null)warnings.push("TOコラボ金額がOCR本文にありません");
-
- if(found.length){
-   box.classList.toggle("good",warnings.length===0);
-   box.innerHTML="<b>読み取り結果</b><br>"+found.join("<br>")+
-     (warnings.length?`<br><br><b>要確認</b><br>${warnings.join("<br>")}<br><small>部門別売上を下部へ寄って近接撮影してください。存在しない数字は推測しません。</small>`:
-      "<br><small>レシートと照合してください。</small>");
- }else{
-   box.classList.remove("good");
-   box.innerHTML="<b>読み取り失敗</b><br>"+warnings.join("<br>");
- }
- if(fromShortcut)history.replaceState({},document.title,location.pathname);
- return {sales,time,c,to,warnings};
+ if(collab.amount!=null)found.push("コラボ "+yen(collab.amount));
+ if(to.amount!=null)found.push("TOコラボ "+yen(to.amount));
+ if(collab.points!=null||to.points!=null)found.push("出個数 "+((collab.points||0)+(to.points||0))+"点");
+ if(found.length)alert("自動入力しました。\n"+found.join("\n")+"\n\n必ずレシートと照合してください。");
+ else alert("必要な項目を特定できませんでした。OCR原文を確認して手入力してください。");
 }
-function parseOCR(raw,fromShortcut=false){
- const parts=splitDailyDept(raw);
- return applyParsed(parts.daily,parts.dept,fromShortcut);
-}
-$("parseTextBtn").onclick=()=>parseOCR($("ocrRaw").value);
 
-function importFromUrl(){
- const p=new URLSearchParams(location.search);
- const daily=p.get("daily"),dept=p.get("dept"),combined=p.get("ocr");
- if(daily||dept){
-   applyParsed(daily?decodeURIComponent(daily):"",dept?decodeURIComponent(dept):"",true);
-   return;
- }
- if(combined){
-   let raw=combined;try{raw=decodeURIComponent(raw)}catch(e){}
-   parseOCR(raw,true);
- }
-}
 function persistDraft(){localStorage.setItem("collabDraft",JSON.stringify({time:$("time").value,sales:$("sales").value,collab:$("collab").value,toCollab:$("toCollab").value,collabCount:$("collabCount").value,toCollabCount:$("toCollabCount").value,addAmount:$("addAmount").value,addCount:$("addCount").value,forecast:$("forecast").value,mode}))}
 function loadDraft(){try{const d=JSON.parse(localStorage.getItem("collabDraft")||"null");if(!d)return;Object.entries(d).forEach(([k,v])=>{if($(k))$(k).value=v});if(d.mode){mode=d.mode;document.querySelectorAll(".seg").forEach(x=>x.classList.toggle("active",x.dataset.mode===mode))}}catch{}}
 function getHistory(){try{return JSON.parse(localStorage.getItem("collabHistory")||"[]")}catch{return[]}}
 function setHistory(h){localStorage.setItem("collabHistory",JSON.stringify(h));renderHistory()}
 $("saveBtn").addEventListener("click",()=>{const s=snap();if(s.sales<=0){alert("売上を入力してください");return}const h=getHistory();h.unshift({id:Date.now(),date:new Date().toISOString(),time:$("time").value,sales:s.sales,collab:s.collab,count:s.count,ratio:s.sales?s.collab/s.sales:0});setHistory(h.slice(0,300));alert("保存しました")});
-$("clearBtn").addEventListener("click",()=>{if(!confirm("入力をクリアしますか？"))return;["sales","collab","toCollab","collabCount","toCollabCount","addAmount","addCount","forecast","ocrRaw"].forEach(id=>$(id).value="");$("time").value=nowTime();$("importStatus").classList.remove("good");$("importStatus").textContent="日計レポートと部門別売上を別々に近接撮影すると、この画面が自動で数値を取り込みます。";render()});
-function renderHistory(){const h=getHistory();$("history").innerHTML="";if(!h.length){$("history").innerHTML='<p class="note">まだ履歴はありません。</p>';return}h.forEach(i=>{const d=new Date(i.date),w=document.createElement("div");w.className="hist";w.innerHTML=`<div class="histTop"><span>${d.toLocaleDateString("ja-JP")} ${i.time||""}</span><span>${pct(i.ratio)}</span></div><div class="histMeta"><span>売上 ${yen(i.sales)}</span><span>コラボ ${yen(i.collab)}</span><span>出個数 ${i.count}点</span></div><button class="ghost" data-del="${i.id}">削除</button>`;$("history").appendChild(w)});document.querySelectorAll("[data-del]").forEach(b=>b.addEventListener("click",()=>setHistory(getHistory().filter(x=>x.id!==Number(b.dataset.del)))))}
-$("exportBtn").addEventListener("click",()=>{const h=getHistory();if(!h.length){alert("履歴がありません");return}const rows=[["日付","時間","売上","コラボ売上","構成比","出個数"]];h.slice().reverse().forEach(x=>rows.push([new Date(x.date).toLocaleDateString("ja-JP"),x.time,x.sales,x.collab,(x.ratio*100).toFixed(2),x.count]));const csv="\uFEFF"+rows.map(r=>r.join(",")).join("\n"),blob=new Blob([csv],{type:"text/csv;charset=utf-8"}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="collab_history.csv";a.click();URL.revokeObjectURL(a.href)});
-$("shortcutHelp").onclick=()=>{$("shortcutUrl").value=location.origin+location.pathname+"?daily=日計OCR&dept=部門OCR";$("shortcutDialog").showModal()};
-$("closeShortcut").onclick=()=>$("shortcutDialog").close();
-$("installHelp").onclick=()=>$("helpDialog").showModal();$("closeHelp").onclick=()=>$("helpDialog").close();
+$("clearBtn").addEventListener("click",()=>{
+ if(!confirm("入力をクリアしますか？"))return;
+ ["sales","collab","toCollab","collabCount","toCollabCount","addAmount","addCount","forecast","ocrRaw"].forEach(id=>$(id).value="");
+ $("time").value=nowTime();
+ ["salesPreview","deptPreview"].forEach(id=>$(id).classList.add("hidden"));
+ ["salesPhotoCamera","deptPhotoCamera","salesPhotoAlbum","deptPhotoAlbum"].forEach(id=>$(id).value="");
+ salesFile=null;deptFile=null;render();
+});
+function renderHistory(){
+ const h=getHistory();$("history").innerHTML="";
+ if(!h.length){$("history").innerHTML='<p class="note">まだ履歴はありません。</p>';return}
+ h.forEach(i=>{const d=new Date(i.date),w=document.createElement("div");w.className="hist";w.innerHTML=`<div class="histTop"><span>${d.toLocaleDateString("ja-JP")} ${i.time||""}</span><span>${pct(i.ratio)}</span></div><div class="histMeta"><span>売上 ${yen(i.sales)}</span><span>コラボ ${yen(i.collab)}</span><span>出個数 ${i.count}点</span></div><button class="ghost" data-del="${i.id}">削除</button>`;$("history").appendChild(w)});
+ document.querySelectorAll("[data-del]").forEach(b=>b.addEventListener("click",()=>setHistory(getHistory().filter(x=>x.id!==Number(b.dataset.del)))));
+}
+$("exportBtn").addEventListener("click",()=>{
+ const h=getHistory();if(!h.length){alert("履歴がありません");return}
+ const rows=[["日付","時間","売上","コラボ売上","構成比","出個数"]];
+ h.slice().reverse().forEach(x=>rows.push([new Date(x.date).toLocaleDateString("ja-JP"),x.time,x.sales,x.collab,(x.ratio*100).toFixed(2),x.count]));
+ const csv="\uFEFF"+rows.map(r=>r.join(",")).join("\n"),blob=new Blob([csv],{type:"text/csv;charset=utf-8"}),a=document.createElement("a");
+ a.href=URL.createObjectURL(blob);a.download="collab_history.csv";a.click();URL.revokeObjectURL(a.href);
+});
+$("installHelp").onclick=()=>$("helpDialog").showModal();
+$("closeHelp").onclick=()=>$("helpDialog").close();
 
-loadDraft();render();renderHistory();importFromUrl();
+loadDraft();render();renderHistory();
 if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
 </script>
 </body>
